@@ -394,10 +394,13 @@ function buildMap(def){
   const faceGroups=new Map(),bfaces=[],extF=[];
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const ch=GRID[r][c];
     if(rooms[ch]){const R=rooms[ch];const wp=R.def.wall||['paint','#7a756c',false];const mat=wallpaperMat(wp[0],wp[1],wp[2]);
-      N4.forEach(([dx,dz])=>{const n=at(c+dx,r+dz);if(n==='#'||n==='C'){if(!faceGroups.has(mat))faceGroups.set(mat,[]);faceGroups.get(mat).push([c,r,dx,dz]);if(n==='#')bfaces.push([c,r,dx,dz,R.def.trim!==false])}})}
+      N4.forEach(([dx,dz])=>{const n=at(c+dx,r+dz);if(n==='#'){if(!faceGroups.has(mat))faceGroups.set(mat,[]);faceGroups.get(mat).push([c,r,dx,dz]);if(n==='#')bfaces.push([c,r,dx,dz,R.def.trim!==false])}})}
     if(ch==='O')N4.forEach(([dx,dz])=>{if(at(c+dx,r+dz)==='#')extF.push([c,r,dx,dz])})}
   const mm=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(1,1,1),ps=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
   const placeFaces=(list,geo,mat,off,y,rotAdd=0)=>{const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach(([c,r,dx,dz],i)=>{const p=ctr(c,r);q.setFromAxisAngle(ax,Math.atan2(dx,dz)+rotAdd);ps.set(p.x+dx*off,y,p.z+dz*off);mm.compose(ps,q,sc);im.setMatrixAt(i,mm)});im.receiveShadow=true;G.add(im);return im};
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){if(GRID[r][c]!=='C')continue;const dir=N4.find(([dx,dz])=>rooms[at(c+dx,r+dz)]);if(!dir)continue;const R=rooms[at(c+dir[0],r+dir[1])];
+    const wp=R.def.wall||['paint','#7a756c',false];const mat=wallpaperMat(wp[0],wp[1],wp[2]);N4.forEach(([dx,dz])=>{if(at(c+dx,r+dz)==='#'){if(!faceGroups.has(mat))faceGroups.set(mat,[]);faceGroups.get(mat).push([c,r,dx,dz]);bfaces.push([c,r,dx,dz,R.def.trim!==false])}});
+    const f=R.def.floor||['wood','#b0a898'];const p=ctr(c,r);plane(S,S,floorMat(f[0],f[1],S,S),p.x,0,p.z,-Math.PI/2)}
   const fpg=new THREE.PlaneGeometry(S,WH);
   faceGroups.forEach((list,mat)=>placeFaces(list,fpg,mat,S/2-0.004,WH/2,Math.PI));
   const tb=bfaces.filter(f=>f[4]);if(tb.length){placeFaces(tb,new THREE.BoxGeometry(S,0.14,0.026),def.trimMat||trim,S/2-0.013,0.07).castShadow=true;placeFaces(tb,new THREE.BoxGeometry(S,0.1,0.05),M(0x6f6b63,.9),S/2-0.025,WH-0.05)}
@@ -409,7 +412,7 @@ function buildMap(def){
     g.position.set(p.x,0,p.z);g.rotation.y=alongZ?0:Math.PI/2;G.add(g);
     if(alongZ)furn.push({x0:p.x-1,x1:p.x-0.5,z0:p.z-1,z1:p.z+1},{x0:p.x+0.5,x1:p.x+1,z0:p.z-1,z1:p.z+1});else furn.push({x0:p.x-1,x1:p.x+1,z0:p.z-1,z1:p.z-0.5},{x0:p.x-1,x1:p.x+1,z0:p.z+0.5,z1:p.z+1});
     if(ch==='F'){const dp=new THREE.Group();dp.userData.keep=true;dp.position.set(c*S+0.08,0,r*S+0.5);G.add(dp);const dm=M(0x2e231b,.65,0,'wood');bx(dp,0.07,2.18,0.98,0,1.09,0.49,dm);[[0.55,0.25],[0.55,0.72],[1.5,0.25],[1.5,0.72]].forEach(([y,z])=>bx(dp,0.09,0.7,0.34,0,y,z,M(0x261d16,.7,0,'wood')));
-      sp(dp,0.035,-0.07,1.02,0.86,1,1,1,M(0x8a8478,.35,.8));sp(dp,0.035,0.07,1.02,0.86,1,1,1,M(0x8a8478,.35,.8));m.doorPivot=dp;doorPivot=dp;dp.rotation.y=0;const fd={pv:dp,base:0,delta:1.4,open:0,target:0,room:null,front:true,p:new THREE.Vector3(c*S+0.08,0,r*S+0.5)};idoors.push(fd);m.frontDoor=fd;dp.traverse(mm2=>{if(mm2.isMesh){mm2.userData={type:'door',d:fd};interact.push(mm2)}})}}
+      sp(dp,0.035,-0.07,1.02,0.86,1,1,1,M(0x8a8478,.35,.8));sp(dp,0.035,0.07,1.02,0.86,1,1,1,M(0x8a8478,.35,.8));m.doorPivot=dp;doorPivot=dp;dp.rotation.y=0;const fd={kind:'f',len:0.98,th:0.07,pv:dp,base:0,delta:1.4,open:0,target:0,room:null,front:true,p:new THREE.Vector3(c*S+0.08,0,r*S+0.5)};idoors.push(fd);m.frontDoor=fd;dp.traverse(mm2=>{if(mm2.isMesh){mm2.userData={type:'door',d:fd};interact.push(mm2)}})}}
   const ow=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(GRID[r][c]==='O'&&N4.some(([dx,dz])=>at(c+dx,r+dz)==='#'||ROOMS[at(c+dx,r+dz)]))ow.push([c,r]);
   if(def.roof==='gable'){const sh=new THREE.Shape();sh.moveTo(hz0-1,0);sh.lineTo(hz1+1,0);sh.lineTo((hz0+hz1)/2,5.2);sh.closePath();const geo=new THREE.ExtrudeGeometry(sh,{depth:hx1-hx0+2,bevelEnabled:false});
     const roof=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:roofTex,roughness:.95}));roof.rotation.y=Math.PI/2;roof.position.set(hx0-1,WH+0.06,hz0+hz1);roof.castShadow=true;G.add(roof);
@@ -445,7 +448,7 @@ function buildMap(def){
     const cl={c,r,dir,p,rot:g.rotation.y,W,D,front:new THREE.Vector3(p.x+dir[0]*1.0,0,p.z+dir[1]*1.0),yaw:Math.atan2(-dir[0],-dir[1]),doors:[]};
     const dh=(side)=>{const pv=new THREE.Group();pv.position.set(side*W/2,0,D/2);g.add(pv);const dm=new THREE.Mesh(new THREE.BoxGeometry(W/2-0.01,H-0.04,0.03),[wm,wm,wm,wm,slatA,slatA]);dm.position.set(-side*(W/4),H/2+0.08,0);dm.castShadow=dm.receiveShadow=true;pv.add(dm);
       [[0.04],[H-0.12]].forEach(([y])=>bx(pv,W/2-0.01,0.08,0.035,-side*(W/4),y+0.08,0,wm));[0.04,W/2-0.05].forEach(x=>bx(pv,0.06,H-0.04,0.035,-side*x,H/2+0.08,0,wm));
-      sp(pv,0.022,-side*(W/2-0.07),1.12,0.03,1,1,1,M(0x8a8070,.35,.8));const d={pv,base:0,delta:side*1.7,open:0,target:0,cl,p};pv.rotation.y=0;cl.doors.push(d);
+      sp(pv,0.022,-side*(W/2-0.07),1.12,0.03,1,1,1,M(0x8a8070,.35,.8));const d={kind:'c',side,len:W/2-0.01,th:0.035,pv,base:0,delta:side*1.7,open:0,target:0,cl,p};pv.rotation.y=0;cl.doors.push(d);
       pv.traverse(mm2=>{if(mm2.isMesh){mm2.userData={type:'door',d};interact.push(mm2)}});return pv};
     dh(-1);dh(1);G.add(g);
     const wx=(lx,lz)=>[p.x+lx*Math.cos(cl.rot)+lz*Math.sin(cl.rot),p.z-lx*Math.sin(cl.rot)+lz*Math.cos(cl.rot)];
@@ -456,7 +459,7 @@ function buildMap(def){
     const pv=new THREE.Group();pv.userData.keep=true;pv.position.set(hx,0,hz);G.add(pv);const dm=M(0x3a2e24,.6,0,'wood');
     bx(pv,0.98,2.15,0.045,-0.49,1.075,0,dm);[0.55,1.55].forEach(y=>bx(pv,0.7,0.7,0.06,-0.49,y,0,M(0x332820,.6,0,'wood')));sp(pv,0.03,-0.88,1.0,0.04,1,1,1,M(0x8a8070,.3,.8));sp(pv,0.03,-0.88,1.0,-0.04,1,1,1,M(0x8a8070,.3,.8));
     const th0=Math.atan2(-perp[1],perp[0]),th1=Math.atan2(dir[1],-dir[0]);const delta=Math.atan2(Math.sin(th1-th0),Math.cos(th1-th0))*0.95;
-    pv.rotation.y=th0+delta;const dobj={pv,base:th0,delta,open:1,target:1,room:at(c+dir[0],r+dir[1]),p:new THREE.Vector3(hx,0,hz)};idoors.push(dobj);pv.traverse(mm2=>{if(mm2.isMesh){mm2.userData={type:'door',d:dobj};interact.push(mm2)}})}
+    pv.rotation.y=th0+delta;const dobj={kind:'i',len:0.98,th:0.045,pv,base:th0,delta,open:1,target:1,room:at(c+dir[0],r+dir[1]),p:new THREE.Vector3(hx,0,hz)};idoors.push(dobj);pv.traverse(mm2=>{if(mm2.isMesh){mm2.userData={type:'door',d:dobj};interact.push(mm2)}})}
   const outlets=[];bfaces.forEach(f=>{if(Math.random()<0.12)outlets.push(f)});
   if(outlets.length){const im=placeFaces(outlets,new THREE.BoxGeometry(0.08,0.12,0.012),M(0xc4c0b6,.5),S/2-0.006,0.32);im.castShadow=false}
   m.house=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)if(gWalk(c,r)&&GRID[r][c]!=='+')m.house.push([c,r]);HOUSE=m.house;
@@ -1443,7 +1446,14 @@ function buildBar(){$('bar').innerHTML=INV.map((id,i)=>{const c=st.inv[id];const
   Object.values(handModels).forEach(g=>g.visible=false);const id=cur();if(!id){glove.visible=false;$('grain').classList.remove('cam');$('rec').classList.add('hide');renderer.domElement.style.filter='';amb.intensity=0.03;uvl.intensity=0;sfx.equip();return}const gone=st.inv[id]===0;if(!gone)handModels[id].visible=true;const gp=GRIP[id];glove.position.set(gp[0],gp[1],gp[2]);glove.rotation.z=gp[3];glove.visible=!gone;
   const cam=id==='cam';$('grain').classList.toggle('cam',cam);$('rec').classList.toggle('hide',!cam);renderer.domElement.style.filter=cam?'grayscale(1) contrast(1.2) brightness(1.3)':'';amb.intensity=cam?0.55:0.03;uvl.intensity=id==='uv'?2.4:0;hand.position.y=-0.32;sfx.equip()}
 
-function blocked(x,z,r){for(const[ox,oz]of[[r,r],[r,-r],[-r,r],[-r,-r]])if(solidAt(x+ox,z+oz))return true;for(const f of furn)if(x>f.x0-r&&x<f.x1+r&&z>f.z0-r&&z<f.z1+r)return true;for(const f of vanFurn)if(x>f.x0-r&&x<f.x1+r&&z>f.z0-r&&z<f.z1+r)return true;return false}
+function doorSeg(d){const th=d.base+d.delta*d.open,P=d.pv.position;
+  if(d.kind==='i')return[P.x,P.z,P.x-Math.cos(th)*d.len,P.z+Math.sin(th)*d.len];
+  if(d.kind==='f')return[P.x,P.z,P.x+Math.sin(th)*d.len,P.z+Math.cos(th)*d.len];
+  const cl=d.cl,c=Math.cos(cl.rot),s2=Math.sin(cl.rot),hx=d.side*cl.W/2,hz=cl.D/2,ex=hx-d.side*Math.cos(th)*d.len,ez=hz+d.side*Math.sin(th)*d.len;
+  const w=(x,z)=>[cl.p.x+x*c+z*s2,cl.p.z-x*s2+z*c];return[...w(hx,hz),...w(ex,ez)]}
+function segD(x,z,s){const dx=s[2]-s[0],dz=s[3]-s[1],l=dx*dx+dz*dz||1;const t=Math.max(0,Math.min(1,((x-s[0])*dx+(z-s[1])*dz)/l));return Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)}
+function doorHit(x,z,r){for(const d of idoors)if(d.kind&&segD(x,z,doorSeg(d))<r+d.th/2)return d;for(const cl of closets)for(const d of cl.doors)if(d.kind&&segD(x,z,doorSeg(d))<r+d.th/2)return d;return null}
+function blocked(x,z,r){if(doorHit(x,z,r))return true;for(const[ox,oz]of[[r,r],[r,-r],[-r,r],[-r,-r]])if(solidAt(x+ox,z+oz))return true;for(const f of furn)if(x>f.x0-r&&x<f.x1+r&&z>f.z0-r&&z<f.z1+r)return true;for(const f of vanFurn)if(x>f.x0-r&&x<f.x1+r&&z>f.z0-r&&z<f.z1+r)return true;return false}
 function los(a,b){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz),n=Math.ceil(d/0.25);for(let i=1;i<n;i++){const ch=at(...cellOf(a.x+dx*i/n,a.z+dz*i/n));if(ch==='#'||(ch==='F'&&doorClosed))return false}return true}
 function bfs(a,b){const[sc,sr]=cellOf(a.x,a.z),[gc,gr]=cellOf(b.x,b.z);if(sc===gc&&sr===gr)return[];const key=(c,r)=>r*COLS+c;const prev=new Map([[key(sc,sr),null]]);const q=[[sc,sr]];
   while(q.length){const[c,r]=q.shift();if(c===gc&&r===gr){const out=[];let k=key(c,r);while(k!==key(sc,sr)){out.unshift([k%COLS,Math.floor(k/COLS)]);k=prev.get(k)}return out}
@@ -1599,7 +1609,8 @@ function audioTick(dt){if(!AC)return;ambT+=dt;const P=camera.position;const inV=
 
 let grab=null,hol=false;
 function inWardrobe(cl,p){const dx=p.x-cl.p.x,dz=p.z-cl.p.z,c=Math.cos(cl.rot),s2=Math.sin(cl.rot);const lx=dx*c-dz*s2,lz=dx*s2+dz*c;return Math.abs(lx)<cl.W/2-0.05&&lz>-cl.D/2&&lz<cl.D/2+0.04}
-function animDoors(dt){const k=Math.min(1,dt*9);idoors.forEach(d=>{d.open+=(d.target-d.open)*k;d.pv.rotation.y=d.base+d.delta*d.open});closets.forEach(cl=>cl.doors.forEach(d=>{d.open+=(d.target-d.open)*k;d.pv.rotation.y=d.delta*d.open}));
+function swing(d,k){const o=d.open,was=segD(pos.x,pos.z,doorSeg(d))<0.26+d.th/2;d.open+=(d.target-d.open)*k;if(!was&&segD(pos.x,pos.z,doorSeg(d))<0.26+d.th/2){d.open=o;d.target=o}}
+function animDoors(dt){const k=Math.min(1,dt*9);idoors.forEach(d=>{swing(d,k);d.pv.rotation.y=d.base+d.delta*d.open});closets.forEach(cl=>cl.doors.forEach(d=>{swing(d,k);d.pv.rotation.y=d.delta*d.open}));
   if(grab&&d2(grab.p,pos)>2.8)grab=null}
 function checkHidden(){const hc=closets.find(cl=>inWardrobe(cl,pos)&&cl.doors.every(d=>d.open<0.16));
   if(hc&&!st.hidden){st.hidden=hc;st.ghosts.forEach(g=>{if(g.hunt&&los(g.gpos,pos)&&d2(g.gpos,pos)<16)g.hunt.seenHide=true})}else if(!hc&&st.hidden)st.hidden=null}
